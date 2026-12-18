@@ -7,7 +7,7 @@ new Env('WorkBuddy 签到')
 WorkBuddy 全能签到 · 青龙面板版 · 单文件零依赖（仅 Python 标准库）。
 
 全流程：Token 自动续期 → 积分/用量/成长查询 → 每日签到 → 18 项成长任务（17 全自动）
-        → 8 项互动玩法 → 5 项开学季任务 + 大转盘抽奖 → 3 项小程序任务 → 自动领奖 → 中文报告推送
+        → 8 项互动玩法（含 2026-12 新任务「体验发现应用」Buddy_APP_Click） → 5 项开学季任务 + 大转盘抽奖 → 3 项小程序任务 → 自动领奖 → 中文报告推送
 
 用法：
   python workbuddy_checkin.py            全流程（默认：签到 + 成长中心 + 玩法 + 开学季 + 推送）
@@ -149,6 +149,7 @@ TASK_NAME_CN = {
     "Expert_Philanthropy": "公益专家",
     "Hp_Appearance": "和平精英主题",
     "Buddy_App": "发现应用",
+    "Buddy_APP_Click": "体验发现应用",
     "Buddy_App_QQ": "企鹅教师助手",
     "Model_chat_GLM5.2": "GLM-5.2模型对话",
     "black_cat": "夜猫子活动",
@@ -1676,20 +1677,26 @@ def t_team_3(headers, uid, nick, log):
 
 def t_buddy_apps(headers, uid, nick, log):
     """发现应用 / 企鹅教师助手：Buddy 五连事件链。"""
-    for task in ("Buddy_App", "Buddy_App_QQ"):
+    for task in ("Buddy_App", "Buddy_App_QQ", "Buddy_APP_Click"):
         if _budget_left() <= 15:
             break
         st, cur, tgt = prog(headers, task)
         if not _pending(st):
             continue
-        buddy_id = QQ_TPL if "QQ" in task else "buddy-app-default"
-        buddy_name = "企鹅教师助手" if "QQ" in task else "发现应用"
+        # 上游 v3.58 实测：统一用真机验证过的「企鹅教师助手」Buddy
+        # （cb_y5Dy46tPQGGWtueMxXbe）；进入它会一并点亮 Buddy_App /
+        # Buddy_App_QQ / Buddy_APP_Click。旧代码给 Buddy_App 用的
+        # "buddy-app-default" 是占位 id，不是真实应用。
+        buddy_id = QQ_TPL
+        buddy_name = "企鹅教师助手"
         evs = desktop_buddy5_sequence(uid, nick, buddy_id, buddy_name)
         report_desktop_events(headers, uid, nick, evs)
         log("%s: 五连事件已上报" % task_cn(task))
         _nap(WRITE_GAP)
-    log("发现应用/企鹅教师助手: %s / %s" % (prog(headers, "Buddy_App", fresh=True)[0],
-                                             prog(headers, "Buddy_App_QQ")[0]))
+    log("发现应用/企鹅教师助手/体验发现应用: %s / %s / %s" % (
+        prog(headers, "Buddy_App", fresh=True)[0],
+        prog(headers, "Buddy_App_QQ")[0],
+        prog(headers, "Buddy_APP_Click")[0]))
 
 
 def t_theme(headers, uid, nick, log):
